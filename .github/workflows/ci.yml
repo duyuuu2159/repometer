@@ -1,0 +1,29 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.14"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install from checkout
+        run: python -m pip install .
+      - name: Unit and real Git integration tests
+        run: python -m unittest discover -s tests -v
+      - name: Audit committed snapshot
+        run: repometer --source HEAD --max-total 1MiB --max-file 128KiB
+      - name: Check install-free build
+        run: |
+          python tools/build_zipapp.py
+          python -I -S dist/repometer.pyz --against HEAD --max-growth 0 --max-file-growth 0

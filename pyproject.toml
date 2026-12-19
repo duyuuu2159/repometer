@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repometer"
+version = "1.0.0"
+description = "Deterministic Git index and revision size budgets for developers and CI"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "RepoMeter contributors" }]
+dependencies = []
+keywords = ["git", "size", "budget", "pre-commit", "ci"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Environment :: Console",
+  "Topic :: Software Development :: Version Control :: Git",
+]
+
+[project.scripts]
+repometer = "repometer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["repometer*"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 96
