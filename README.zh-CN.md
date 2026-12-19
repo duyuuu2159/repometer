@@ -44,6 +44,9 @@ repometer --exclude 'vendor/*' --exclude '*.map' --format json > sizes.json
 
 # 只看预算结论，不显示榜单
 repometer --max-files 10000 --top 0
+
+# 给 GitHub code-scanning 或其他 CI 注释器输出 SARIF
+repometer --source HEAD --against HEAD~1 --max-file-growth 5MiB --format sarif > repometer.sarif
 ~~~
 
 首次提交前没有 HEAD，省略 `--against HEAD`。CI 中需要先准备好两个版本及其对象。
@@ -69,6 +72,7 @@ repometer --max-files 10000 --top 0
   暂存区有未解决的冲突时会报错，不会悄悄漏算。
 - `--exclude` 可重复，区分大小写，以斜杠分隔的相对仓库根目录路径匹配。
   星号可以跨目录。`--top` 默认 10，只影响榜单，不影响检查范围。
+  格式还支持 SARIF 2.1.0：每个超预算项输出一个 `error`，按文件检查时附带最大违规文件定位。
 - 工具通过参数数组启动 Git，查询清单和对象长度。请使用可信的 Git、配置和仓库，
   并确保所需对象已下载。报告包含文件名，公开前请复核隐私信息。
 

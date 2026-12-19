@@ -111,6 +111,24 @@ class Accounting(unittest.TestCase):
 
 
 class Rendering(unittest.TestCase):
+    def test_sarif_reports_failed_checks_with_file_locations(self):
+        report = analyze(
+            Snapshot({"dist/big.bin": 12}),
+            budgets=Budgets(max_file=10),
+        )
+        sarif = json.loads(render(report, "sarif"))
+        self.assertEqual(sarif["version"], "2.1.0")
+        self.assertEqual(sarif["runs"][0]["results"][0]["ruleId"], "max_file")
+        self.assertEqual(
+            sarif["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"],
+            "dist/big.bin",
+        )
+
+    def test_sarif_is_empty_when_budgets_pass(self):
+        report = analyze(Snapshot({"a": 1}), budgets=Budgets(max_file=1))
+        sarif = json.loads(render(report, "sarif"))
+        self.assertEqual(sarif["runs"][0]["results"], [])
+
     def test_json_is_lossless_and_permutation_stable(self):
         files = {"\udc80|foo": 1000, "雪 ❄": 9, "line\nbreak": 1}
         first = analyze(Snapshot(files))

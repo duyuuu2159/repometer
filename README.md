@@ -58,6 +58,9 @@ repometer --exclude 'vendor/*' --exclude '*.map' --format json > sizes.json
 
 # Set a count budget without displaying rankings.
 repometer --max-files 10000 --top 0
+
+# Emit SARIF for GitHub code-scanning or another CI annotation consumer.
+repometer --source HEAD --against HEAD~1 --max-file-growth 5MiB --format sarif > repometer.sarif
 ~~~
 
 The optional directory locates the repository. Even from nested directories,
@@ -99,7 +102,10 @@ prints its report. A measurement error writes to stderr, not a partial report.
   paths using forward slashes. Quote patterns. Python fnmatch semantics apply:
   `*` crosses slashes, so `vendor/*` covers all descendants.
 - `--top N` limits *each displayed ranking*, never the policy evaluation.
-  Default 10. Ties sort by path. Formats: text, JSON and Markdown.
+  Default 10. Ties sort by path. Formats: text, JSON, Markdown and SARIF 2.1.0.
+  SARIF emits one `error` result per failed budget and points to the largest
+  offending path when the check is path-specific; a passing report has no
+  results, making it suitable for upload without post-processing.
 
 ## CI
 

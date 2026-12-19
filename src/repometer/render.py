@@ -24,6 +24,35 @@ def _code(value: str) -> str:
 def render(report: dict, fmt: str = "text") -> str:
     if fmt == "json":
         return json.dumps(report, sort_keys=True, indent=2, ensure_ascii=True)
+    if fmt == "sarif":
+        results = []
+        for check in report.get("checks", []):
+            if check["ok"]:
+                continue
+            path = check.get("path")
+            result = {
+                "ruleId": check["metric"],
+                "level": "error",
+                "message": {"text": (
+                    f"{check['metric']} is {check['actual']} but the inclusive limit is {check['limit']}"
+                )},
+            }
+            if path is not None:
+                result["locations"] = [{"physicalLocation": {"artifactLocation": {"uri": path}}}]
+            results.append(result)
+        payload = {
+            "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+            "version": "2.1.0",
+            "runs": [{
+                "tool": {"driver": {
+                    "name": "RepoMeter", "informationUri": "https://github.com/duyuuu2159/repometer",
+                    "rules": [{"id": c["metric"], "shortDescription": {"text": c["metric"]}}
+                              for c in report.get("checks", [])],
+                }},
+                "results": results,
+            }],
+        }
+        return json.dumps(payload, sort_keys=True, indent=2, ensure_ascii=True)
     md = fmt == "markdown"
     quote = _code if md else safe_line
     current = report["current"]

@@ -44,7 +44,10 @@ def parser() -> argparse.ArgumentParser:
         help="skip matching repo-relative paths on both sides; repeatable, * crosses /",
     )
     cli.add_argument("--top", type=count, default=10, metavar="N", help="rows per ranking (default 10; 0 hides)")
-    cli.add_argument("--format", choices=("text", "json", "markdown"), default="text")
+    cli.add_argument(
+        "--format", choices=("text", "json", "markdown", "sarif"), default="text",
+        help="sarif emits failed budget checks for code-scanning and CI annotations",
+    )
     group = cli.add_argument_group("inclusive budgets")
     group.add_argument("--max-total", type=size, metavar="SIZE", help="all regular files combined")
     group.add_argument("--max-file", type=size, metavar="SIZE", help="any one regular file")
