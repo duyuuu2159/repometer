@@ -44,7 +44,26 @@ repometer --exclude 'vendor/*' --exclude '*.map' --format json > sizes.json
 
 # 只看预算结论，不显示榜单
 repometer --max-files 10000 --top 0
+
+# 从可纳入版本管理的 JSON 读取团队预算；命令行参数可逐项覆盖
+repometer . --budget-file .repometer.json --against HEAD
 ~~~
+
+`.repometer.json` 示例：
+
+~~~json
+{
+  "max_total": "200MiB",
+  "max_file": "20MiB",
+  "max_files": 10000,
+  "max_growth": "10MiB",
+  "max_file_growth": "4MiB"
+}
+~~~
+
+配置必须是 UTF-8 JSON 对象；字节预算可写非负整数（字节）或带单位字符串，
+`max_files` 必须是非负整数。未知字段、重复字段和非法值会以错误退出，不会静默忽略。
+显式传入的 `--max-*` 参数优先覆盖同名配置；未指定的预算继续使用文件中的值。
 
 首次提交前没有 HEAD，省略 `--against HEAD`。CI 中需要先准备好两个版本及其对象。
 如果限制用于合并门禁，应使用可信版本的工具和预算配置。
@@ -56,6 +75,7 @@ repometer --max-files 10000 --top 0
 | `--max-files` | 普通文件数量，含空文件 |
 | `--max-growth` | 与基线相比的净增量，需指定 `--against` |
 | `--max-file-growth` | 任一路径的最大正增量，需指定 `--against` |
+| `--budget-file JSON` | 从可版本管理的 JSON 加载预算；显式 `--max-*` 参数优先 |
 
 恰好等于限制也算通过。默认单位为字节，仅支持整数。1 KB = 1,000 B，
 1 KiB = 1,024 B，另支持 MB、MiB、GB、GiB、TB、TiB。退出码：

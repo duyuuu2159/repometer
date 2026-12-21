@@ -22,8 +22,8 @@ jobs:
       - name: Unit and real Git integration tests
         run: python -m unittest discover -s tests -v
       - name: Audit committed snapshot
-        run: repometer --source HEAD --max-total 1MiB --max-file 128KiB
+        run: repometer --source HEAD --budget-file .repometer.json
       - name: Check install-free build
         run: |
           python tools/build_zipapp.py
-          python -I -S dist/repometer.pyz --against HEAD --max-growth 0 --max-file-growth 0
+          python -I -S dist/repometer.pyz --source HEAD --budget-file .repometer.json

@@ -123,6 +123,41 @@ class GitIntegration(unittest.TestCase):
         self.assertIn("## RepoMeter / OVER BUDGET", out)
         self.assertEqual(self.cli("--max-total", "9")[0], 0)
 
+    def test_budget_file_and_explicit_cli_override(self):
+        self.add("a.bin", b"12345")
+        config = self.root.parent / "limits.json"
+        config.write_text('{"max_total":"5B","max_file":"5B","max_files":1}', encoding="utf-8")
+        status, out, err = self.cli("--budget-file", str(config), "--format", "json")
+        self.assertEqual((status, err), (0, ""))
+        self.assertTrue(json.loads(out)["ok"])
+        status, out, err = self.cli(
+            "--budget-file", str(config), "--max-total", "4B", "--format", "json"
+        )
+        self.assertEqual((status, err), (1, ""))
+        checks = json.loads(out)["checks"]
+        self.assertEqual(checks[0]["limit"], 4)
+        self.assertFalse(checks[0]["ok"])
+
+    def test_budget_file_growth_limits_require_a_base(self):
+        self.add("a.bin", b"123")
+        self.git("commit", "-qm", "base")
+        self.add("b.bin", b"1234")
+        config = self.root.parent / "growth.json"
+        config.write_text('{"max_growth":"4B","max_file_growth":"4B"}', encoding="utf-8")
+        self.assertEqual(self.cli("--budget-file", str(config))[0], 2)
+        status, out, err = self.cli(
+            "--budget-file", str(config), "--against", "HEAD", "--format", "json"
+        )
+        self.assertEqual((status, err), (0, ""))
+        self.assertEqual(json.loads(out)["comparison"]["net_bytes"], 4)
+
+    def test_bad_budget_file_fails_before_measurement(self):
+        config = self.root.parent / "bad.json"
+        config.write_text('{"max_total":"oops"}', encoding="utf-8")
+        status, out, err = self.cli("--budget-file", str(config))
+        self.assertEqual((status, out), (2, ""))
+        self.assertIn("max_total", err)
+
     def test_empty_index_and_missing_revision(self):
         self.assertEqual(self.cli("--max-total", "0B")[0], 0)
         status, out, err = self.cli("--against", "HEAD")

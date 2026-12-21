@@ -58,7 +58,27 @@ repometer --exclude 'vendor/*' --exclude '*.map' --format json > sizes.json
 
 # Set a count budget without displaying rankings.
 repometer --max-files 10000 --top 0
+
+# Share a versioned policy; explicit flags override matching file values.
+repometer . --budget-file .repometer.json --against HEAD
 ~~~
+
+A `.repometer.json` profile can keep local and CI policy in sync:
+
+~~~json
+{
+  "max_total": "200MiB",
+  "max_file": "20MiB",
+  "max_files": 10000,
+  "max_growth": "10MiB",
+  "max_file_growth": "4MiB"
+}
+~~~
+
+The file must be a UTF-8 JSON object. Byte limits accept nonnegative integer
+bytes or size strings; `max_files` must be a nonnegative integer. Unknown or
+duplicate fields and invalid values fail closed. Explicit `--max-*` flags
+override only the matching values from the file.
 
 The optional directory locates the repository. Even from nested directories,
 measurements cover **the whole repository**, with root-relative paths.
@@ -79,6 +99,7 @@ Fractional sizes are rejected.
 | `--max-files N` | Number of regular paths, including empty files |
 | `--max-growth SIZE` | Net byte increase vs `--against` |
 | `--max-file-growth SIZE` | Largest positive change at one path vs `--against` |
+| `--budget-file JSON` | Load versioned limits; explicit `--max-*` flags take precedence |
 
 Exit **0** = measured and passed (including no budgets); **1** = measured but
 over budget; **2** = invalid input or unable to measure. A failed budget still
