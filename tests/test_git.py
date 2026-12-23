@@ -123,6 +123,69 @@ class GitIntegration(unittest.TestCase):
         self.assertIn("## RepoMeter / OVER BUDGET", out)
         self.assertEqual(self.cli("--max-total", "9")[0], 0)
 
+    def test_budget_file_and_explicit_cli_override(self):
+        self.add("a.bin", b"12345")
+        config = self.root.parent / "limits.json"
+        config.write_text('{"max_total":"5B","max_file":"5B","max_files":1}', encoding="utf-8")
+        status, out, err = self.cli("--budget-file", str(config), "--format", "json")
+        self.assertEqual((status, err), (0, ""))
+        self.assertTrue(json.loads(out)["ok"])
+        status, out, err = self.cli(
+            "--budget-file", str(config), "--max-total", "4B", "--format", "json"
+        )
+        self.assertEqual((status, err), (1, ""))
+        checks = json.loads(out)["checks"]
+        self.assertEqual(checks[0]["limit"], 4)
+        self.assertFalse(checks[0]["ok"])
+
+    def test_budget_file_growth_limits_require_a_base(self):
+        self.add("a.bin", b"123")
+        self.git("commit", "-qm", "base")
+        self.add("b.bin", b"1234")
+        config = self.root.parent / "growth.json"
+        config.write_text('{"max_growth":"4B","max_file_growth":"4B"}', encoding="utf-8")
+        self.assertEqual(self.cli("--budget-file", str(config))[0], 2)
+        status, out, err = self.cli(
+            "--budget-file", str(config), "--against", "HEAD", "--format", "json"
+        )
+        self.assertEqual((status, err), (0, ""))
+        self.assertEqual(json.loads(out)["comparison"]["net_bytes"], 4)
+
+    def test_github_format_emits_annotation_and_preserves_failure_exit(self):
+        self.add("bad,path-100-percent", b"12345")
+        status, out, err = self.cli("--max-file", "4B", "--format", "github")
+        self.assertEqual((status, err), (1, ""))
+        self.assertIn("::error title=RepoMeter max_file,file=bad%2Cpath-100-percent", out)
+        self.assertIn("max_file exceeded: actual 5 B, limit 4 B", out)
+
+    def test_bad_budget_file_fails_before_measurement(self):
+        config = self.root.parent / "bad.json"
+        config.write_text('{"max_total":"oops"}', encoding="utf-8")
+        status, out, err = self.cli("--budget-file", str(config))
+        self.assertEqual((status, out), (2, ""))
+        self.assertIn("max_total", err)
+
+    def test_budget_file_agrees_across_languages_and_output_formats(self):
+        self.add("dist/large.bin", b"12345")
+        config = self.root.parent / "budget.json"
+        config.write_text('{"max_file":4}', encoding="utf-8")
+        for fmt in ("text", "markdown", "json", "sarif", "github"):
+            with self.subTest(fmt=fmt):
+                args = ("--budget-file", str(config), "--format", fmt)
+                status, out, err = self.cli(*args, "--lang", "zh-CN")
+                self.assertEqual((status, err), (1, ""))
+                self.assertIn("dist/large.bin", out)
+                if fmt in ("text", "markdown"):
+                    self.assertIn("超出 1 B", out)
+                else:
+                    self.assertEqual(self.cli(*args, "--lang", "en"), (status, out, err))
+                passed, valid, err = self.cli(*args, "--max-file", "5B", "--lang", "zh")
+                self.assertEqual((passed, err), (0, ""))
+                if fmt == "sarif":
+                    failed = json.loads(out)["runs"][0]["results"]
+                    self.assertEqual([result["ruleId"] for result in failed], ["max_file"])
+                    self.assertEqual(json.loads(valid)["runs"][0]["results"], [])
+
     def test_empty_index_and_missing_revision(self):
         self.assertEqual(self.cli("--max-total", "0B")[0], 0)
         status, out, err = self.cli("--against", "HEAD")

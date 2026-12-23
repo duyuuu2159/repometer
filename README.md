@@ -46,6 +46,8 @@ a local release wheel offline, run
 
 ## Common tasks
 
+Add `--lang zh` to a text or Markdown report for Chinese rankings and per-check overages. JSON, SARIF and GitHub annotations are unchanged.
+
 ~~~sh
 # Current index vs last commit: no unstaged or untracked content.
 repometer --against HEAD --max-growth 2MiB --max-file-growth 1MiB
@@ -53,15 +55,38 @@ repometer --against HEAD --max-growth 2MiB --max-file-growth 1MiB
 # Compare two local commits regardless of what is staged.
 repometer --source HEAD --against HEAD~1 --format markdown
 
+# Emit GitHub Actions annotations; a failed budget still exits with status 1.
+repometer --max-file 5MiB --format github
+
 # Ignore generated paths on both sides; output stable JSON.
 repometer --exclude 'vendor/*' --exclude '*.map' --format json > sizes.json
 
 # Set a count budget without displaying rankings.
 repometer --max-files 10000 --top 0
 
-# Emit SARIF for GitHub code-scanning or another CI annotation consumer.
+# Share a versioned policy; explicit flags override matching file values.
+repometer . --budget-file .repometer.json --against HEAD
+
+# Emit SARIF for GitHub code scanning or another CI annotation consumer.
 repometer --source HEAD --against HEAD~1 --max-file-growth 5MiB --format sarif > repometer.sarif
 ~~~
+
+A `.repometer.json` profile can keep local and CI policy in sync:
+
+~~~json
+{
+  "max_total": "200MiB",
+  "max_file": "20MiB",
+  "max_files": 10000,
+  "max_growth": "10MiB",
+  "max_file_growth": "4MiB"
+}
+~~~
+
+The file must be a UTF-8 JSON object. Byte limits accept nonnegative integer
+bytes or size strings; `max_files` must be a nonnegative integer. Unknown or
+duplicate fields and invalid values fail closed. Explicit `--max-*` flags
+override only the matching values from the file.
 
 The optional directory locates the repository. Even from nested directories,
 measurements cover **the whole repository**, with root-relative paths.
@@ -82,6 +107,13 @@ Fractional sizes are rejected.
 | `--max-files N` | Number of regular paths, including empty files |
 | `--max-growth SIZE` | Net byte increase vs `--against` |
 | `--max-file-growth SIZE` | Largest positive change at one path vs `--against` |
+| `--budget-file JSON` | Load versioned limits; explicit `--max-*` flags take precedence |
+
+Use `--format github` in Actions to emit an error annotation for each failed
+budget, including the offending file where applicable. Passing checks and runs
+without configured budgets emit a notice. Workflow-command data is escaped so
+filenames cannot inject additional annotations; the normal 0/1/2 exit statuses
+are unchanged.
 
 Exit **0** = measured and passed (including no budgets); **1** = measured but
 over budget; **2** = invalid input or unable to measure. A failed budget still
@@ -102,10 +134,9 @@ prints its report. A measurement error writes to stderr, not a partial report.
   paths using forward slashes. Quote patterns. Python fnmatch semantics apply:
   `*` crosses slashes, so `vendor/*` covers all descendants.
 - `--top N` limits *each displayed ranking*, never the policy evaluation.
-  Default 10. Ties sort by path. Formats: text, JSON, Markdown and SARIF 2.1.0.
+  Default 10. Ties sort by path. Formats: text, JSON, Markdown, GitHub annotations and SARIF 2.1.0.
   SARIF emits one `error` result per failed budget and points to the largest
-  offending path when the check is path-specific; a passing report has no
-  results, making it suitable for upload without post-processing.
+  offending path when the check is path-specific. A passing report has no results.
 
 ## CI
 

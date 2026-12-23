@@ -152,3 +152,24 @@ class Rendering(unittest.TestCase):
         self.assertIn("a&#124;b", doc)
         self.assertIn("OVER BUDGET", doc)
         self.assertEqual(doc.splitlines()[-1].count("|"), 3)
+
+    def test_github_annotations_escape_untrusted_path_properties(self):
+        name = "bad,path:100%\n::warning::"
+        report = analyze(Snapshot({name: 5}), budgets=Budgets(max_file=4))
+        output = render(report, "github")
+        self.assertTrue(output.startswith("::error title=RepoMeter max_file,file="))
+        self.assertIn(r"bad%2Cpath%3A100%25\n%3A%3Awarning%3A%3A", output)
+        self.assertIn("max_file exceeded: actual 5 B, limit 4 B", output)
+        self.assertNotIn("\n::warning::", output)
+
+    def test_github_format_reports_pass_and_missing_budgets(self):
+        empty = render(analyze(Snapshot({})), "github")
+        passed = render(analyze(Snapshot({"a": 5}), budgets=Budgets(max_file=5)), "github")
+        self.assertEqual(
+            empty,
+            "::notice title=RepoMeter::Measurement complete; no budgets configured.",
+        )
+        self.assertEqual(
+            passed,
+            "::notice title=RepoMeter::PASS: All 1 configured size budgets passed.",
+        )

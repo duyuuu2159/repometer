@@ -1,0 +1,5 @@
+{
+  "max_total": "128KiB",
+  "max_file": "32KiB",
+  "max_files": 64
+}
