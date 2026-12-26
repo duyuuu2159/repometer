@@ -1,3 +1,5 @@
+> **Development has moved.** [Open the maintained project](https://github.com/duyuuu2159/opensource-lab/tree/main/kits/repometer). This repository preserves the original versions and history.
+
 # RepoMeter
 
 [简体中文](README.zh-CN.md) · [JSON contract](docs/report.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)

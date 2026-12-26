@@ -1,3 +1,5 @@
+> **维护地址已变更。** [查看新版源码和文档](https://github.com/duyuuu2159/opensource-lab/blob/main/kits/repometer/README.zh-CN.md) · 本仓库保留原有版本与提交记录。
+
 # RepoMeter · 给 Git 提交设置体积预算
 
 [English](README.md) · [JSON 字段](docs/report.md) · [MIT 许可证](LICENSE)
